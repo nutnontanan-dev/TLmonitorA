@@ -1,15 +1,36 @@
 import { useState, useMemo } from "react";
 import { RAW26, RAW27 } from "./Data/rawdata";
 import { MATCH_DETAILS } from "./Data/matchDetails";
-const leagueOrder = {
-  TL1: 1,
-  TL2: 2,
-  TL3: 3,
-  U21: 4,
-  WOMEN: 5,
-  CHANG: 6,
-  MUANG: 7
+import { Analytics } from "@vercel/analytics/react";
+
+const getLeagueColor = (league) => {
+  if (league.startsWith("THAI LEAGUE 3")) {
+    return "#4ac710";
+  }
+
+  return leagueColor[league] || "#64748B";
 };
+
+const leagueOrder = {
+  "THAI LEAGUE 1": 1,
+  "THAI LEAGUE 2": 2,
+  "THAI LEAGUE 3": 3,
+  "PEA U21": 4,
+  "WOMEN": 5,
+  "FA CUP": 6,
+  "LEAGUE CUP": 7
+};
+
+const leagueColor = {
+  "THAI LEAGUE 1": "#f31717",
+  "THAI LEAGUE 2": "#574de7",
+  "THAI LEAGUE 3": "#4ac710",
+  "PEA U21": "#dad3f3",
+  "WOMEN": "#ff6bdf",
+  "FA CUP": "#c8ff00",
+  "LEAGUE CUP": "#d60fc6"
+};
+
 const COLS = [
   { k: "TL1", n: "Thai League 1", c: "#f31717" },
   { k: "TL2", n: "Thai League 2", c: "#574de7" },
@@ -220,357 +241,360 @@ export default function ForecastV3() {
   }, [filteredRows, selectedLeague, showTWL, season]);
 
   return (
-    <div style={{ fontFamily: "'Inter', system-ui, sans-serif", background: "#030712", minHeight: "100vh", padding: "24px", color: "#E2E8F0" }}>
+    <>
+      <div style={{ fontFamily: "'Inter', system-ui, sans-serif", background: "#030712", minHeight: "100vh", padding: "24px", color: "#E2E8F0" }}>
 
-      {/* ── HEADER ── */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px", flexWrap: "wrap", gap: "16px" }}>
-        <div>
-          <div style={{ fontSize: "0.65rem", color: "#38bdf8", letterSpacing: "0.2em", fontWeight: 700, textTransform: "uppercase", marginBottom: "4px" }}>
-            AWN/AIS Play · Thai League · IBC
+        {/* ── HEADER ── */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px", flexWrap: "wrap", gap: "16px" }}>
+          <div>
+            <div style={{ fontSize: "0.65rem", color: "#38bdf8", letterSpacing: "0.2em", fontWeight: 700, textTransform: "uppercase", marginBottom: "4px" }}>
+              AWN/AIS Play · Thai League · IBC
+            </div>
+            <h1 style={{ fontSize: "1.5rem", fontWeight: 900, margin: 0, letterSpacing: "-0.03em", background: "linear-gradient(to right, #f31717,#574de7,#4ac710)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+              📡 Match Operations
+            </h1>
           </div>
-          <h1 style={{ fontSize: "1.5rem", fontWeight: 900, margin: 0, letterSpacing: "-0.03em", background: "linear-gradient(to right, #f31717,#574de7,#4ac710)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-            📡 Match Operations
-          </h1>
+
+          <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+            <div style={{ ...glassCard, display: "flex", padding: "2px", background: "rgba(15,23,42,0.8)" }}>
+              {["2025/26", "2026/27"].map(s => (
+                <button
+                  key={s}
+                  onClick={() => handleSeasonChange(s)}
+                  style={{
+                    background: season === s ? "#3b82f6" : "transparent",
+                    color: season === s ? "#fff" : "#94a3b8",
+                    border: "none",
+                    padding: "6px 12px",
+                    borderRadius: "8px",
+                    fontSize: "0.75rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    transition: "0.2s"
+                  }}
+                >
+                  Season {s}
+                </button>
+              ))}
+            </div>
+
+            <button onClick={() => setShowInfo(s => !s)} style={{ ...glassCard, padding: "6px 12px", background: "rgba(30,41,59,0.5)", color: "#94a3b8", cursor: "pointer", fontSize: "0.75rem", fontWeight: 600 }}>
+              {showInfo ? "▲ ซ่อนผังข้อมูล" : "▼ แสดงผังข้อมูล"}
+            </button>
+
+            {season === "2026/27" && (
+              <label style={{ ...glassCard, display: "flex", alignItems: "center", gap: "6px", padding: "6px 12px", background: showTWL ? "rgba(245,158,11,0.15)" : "rgba(15,23,42,0.6)", color: showTWL ? "#FCD34D" : "#64748B", cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s" }}>
+                <input type="checkbox" checked={showTWL} onChange={e => setShowTWL(e.target.checked)} style={{ accentColor: "#FCD34D" }} />
+                +TWL (พ.ค.–มิ.ย.)
+              </label>
+            )}
+          </div>
         </div>
 
-        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-          <div style={{ ...glassCard, display: "flex", padding: "2px", background: "rgba(15,23,42,0.8)" }}>
-            {["2025/26", "2026/27"].map(s => (
-              <button
-                key={s}
-                onClick={() => handleSeasonChange(s)}
-                style={{
-                  background: season === s ? "#3b82f6" : "transparent",
-                  color: season === s ? "#fff" : "#94a3b8",
-                  border: "none",
-                  padding: "6px 12px",
-                  borderRadius: "8px",
-                  fontSize: "0.75rem",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  transition: "0.2s"
-                }}
-              >
-                Season {s}
+        {/* ── SEASON STRUCTURAL INFO ── */}
+        {showInfo && (
+          <div style={{ ...glassCard, padding: "16px", marginBottom: "20px", fontSize: "0.75rem", background: "rgba(10,15,30,0.8)", borderColor: "rgba(56,189,248,0.1)" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: "12px", marginBottom: "12px" }}>
+              {season === "2026/27" ? (
+                <>
+                  <div><span style={{ color: "#f31717" }}>■</span> Thai League 1: 4 ก.ย. 69 → 30 พ.ค. 70</div>
+                  <div><span style={{ color: "#574de7" }}>■</span> Thai League 2: 4 ก.ย. 69 → 23 พ.ค. 70</div>
+                  <div><span style={{ color: "#4ac710" }}>■</span> Thai League 3: 19 ก.ย. 69 → 13 มิ.ย. 70</div>
+                </>
+              ) : (
+                <>
+                  <div><span style={{ color: "#f31717" }}>■</span> Thai League 1 (2025/26): สถิติจำนวนแมตช์จริงรายวัน</div>
+                  <div><span style={{ color: "#574de7" }}>■</span> Thai League 2 (2025/26): สถิติจำนวนแมตช์จริงรายวัน</div>
+                  <div><span style={{ color: "#4ac710" }}>■</span> Thai League 3 (2025/26): รวมรอบแบ่งโซนและรอบแชมป์เปี้ยนส์ลีก</div>
+                </>
+              )}
+            </div>
+            <div style={{ color: "#64748B", fontSize: "0.7rem" }}>
+              * ระบบแสดงแชนแนลถ่ายทอดสดของ Thai League
+            </div>
+          </div>
+        )}
+
+        {/* ── METRICS OVERVIEW ── */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "12px", marginBottom: "20px" }}>
+          {[
+            { label: "TOTAL ESTIMATED LOAD", val: `${grandTotal.toLocaleString()} Matches`, c: "#38bdf8" },
+            { label: "PEAK DAY CAPACITY", val: `${peakDayLoad} Feeds`, c: "#ef4444" },
+            { label: "ACTIVE SEASON PERIOD", val: season, c: "#a78bfa" },
+            { label: "FILTER MONTH", val: ML[active], c: "#fb923c" }
+          ].map((k, i) => (
+            <div key={i} style={{ ...glassCard, padding: "14px 16px" }}>
+              <div style={{ fontSize: "0.65rem", color: "#64748B", fontWeight: 700, marginBottom: "4px" }}>{k.label}</div>
+              <div style={{ fontSize: "1.4rem", fontWeight: 900, color: k.c, fontFamily: "monospace" }}>{k.val}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* ── TIMELINE TRACKER ── */}
+        <div style={{ ...glassCard, padding: "16px", marginBottom: "20px" }}>
+          <div style={{ fontSize: "0.8rem", fontWeight: 700, marginBottom: "12px", color: "#94a3b8" }}>MONTHLY TIMELINE TRACKER</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: "8px" }}>
+            <div onClick={() => setActive("ALL")} style={{ background: active === "ALL" ? "rgba(56, 189, 248, 0.12)" : "rgba(30,41,59,0.2)", border: active === "ALL" ? "1px solid #38bdf8" : "1px solid transparent", padding: "10px", borderRadius: "8px", cursor: "pointer", transition: "0.2s", textAlign: "center" }}>
+              <div style={{ fontSize: "0.75rem", fontWeight: 800, color: active === "ALL" ? "#38bdf8" : "#94a3b8" }}>รวมทุกเดือน</div>
+              <div style={{ fontSize: "0.55rem", color: "#64748B", marginTop: "2px" }}>{grandTotal} แมตช์</div>
+            </div>
+
+            {monthStats.map(m => {
+              const pct = Math.min((m.total / maxMonthLoad) * 100, 100);
+              const isSel = active === m.m;
+              return (
+                <div key={m.m} onClick={() => setActive(m.m)} style={{ background: isSel ? "rgba(56, 189, 248, 0.08)" : "rgba(15,23,42,0.4)", border: isSel ? "1px solid #38bdf8" : "1px solid rgba(255,255,255,0.03)", padding: "10px", borderRadius: "8px", cursor: "pointer", position: "relative", overflow: "hidden", transition: "0.2s" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", fontWeight: 700, color: m.isAC ? "#f43f5e" : isSel ? "#38bdf8" : "#e2e8f0" }}>
+                    <span>{m.label}</span>
+                    <span style={{ fontFamily: "monospace" }}>{m.total}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.5rem", color: "#64748B", marginTop: "2px" }}>
+                    <span>Peak: {m.peak}</span>
+                    <span>{m.days} วัน</span>
+                  </div>
+                  <div style={{ position: "absolute", bottom: 0, left: 0, width: `${pct}%`, height: "3px", background: m.isAC ? "#f43f5e" : m.hasPO ? "#a78bfa" : "#3b82f6" }} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── MAIN FORECAST DATA TABLE ── */}
+        <div style={{ ...glassCard, overflow: "hidden" }}>
+
+          {/* LEAGUE FILTER CHIPS */}
+          <div style={{ display: "flex", gap: "6px", padding: "12px 16px", background: "rgba(2,6,23,0.4)", borderBottom: "1px solid rgba(255,255,255,0.03)", flexWrap: "wrap" }}>
+            <button onClick={() => setSelectedLeague("ALL")} style={{ background: selectedLeague === "ALL" ? "#1e293b" : "transparent", border: "1px solid rgba(255,255,255,0.08)", color: selectedLeague === "ALL" ? "#38bdf8" : "#94a3b8", padding: "4px 10px", borderRadius: "6px", fontSize: "0.68rem", fontWeight: 700, cursor: "pointer" }}>
+              แสดงทุกลีก
+            </button>
+            {COLS.map(c => (
+              <button key={c.k} onClick={() => setSelectedLeague(c.k)} style={{ background: selectedLeague === c.k ? "rgba(255,255,255,0.05)" : "transparent", border: "1px solid rgba(255,255,255,0.05)", color: selectedLeague === c.k ? c.c : "#64748B", padding: "4px 10px", borderRadius: "6px", fontSize: "0.68rem", fontWeight: 600, cursor: "pointer" }}>
+                {c.n}
               </button>
             ))}
           </div>
 
-          <button onClick={() => setShowInfo(s => !s)} style={{ ...glassCard, padding: "6px 12px", background: "rgba(30,41,59,0.5)", color: "#94a3b8", cursor: "pointer", fontSize: "0.75rem", fontWeight: 600 }}>
-            {showInfo ? "▲ ซ่อนผังข้อมูล" : "▼ แสดงผังข้อมูล"}
-          </button>
-
-          {season === "2026/27" && (
-            <label style={{ ...glassCard, display: "flex", alignItems: "center", gap: "6px", padding: "6px 12px", background: showTWL ? "rgba(245,158,11,0.15)" : "rgba(15,23,42,0.6)", color: showTWL ? "#FCD34D" : "#64748B", cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s" }}>
-              <input type="checkbox" checked={showTWL} onChange={e => setShowTWL(e.target.checked)} style={{ accentColor: "#FCD34D" }} />
-              +TWL (พ.ค.–มิ.ย.)
-            </label>
-          )}
-        </div>
-      </div>
-
-      {/* ── SEASON STRUCTURAL INFO ── */}
-      {showInfo && (
-        <div style={{ ...glassCard, padding: "16px", marginBottom: "20px", fontSize: "0.75rem", background: "rgba(10,15,30,0.8)", borderColor: "rgba(56,189,248,0.1)" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: "12px", marginBottom: "12px" }}>
-            {season === "2026/27" ? (
-              <>
-                <div><span style={{ color: "#f31717" }}>■</span> Thai League 1: 4 ก.ย. 69 → 30 พ.ค. 70</div>
-                <div><span style={{ color: "#574de7" }}>■</span> Thai League 2: 4 ก.ย. 69 → 23 พ.ค. 70</div>
-                <div><span style={{ color: "#4ac710" }}>■</span> Thai League 3: 19 ก.ย. 69 → 13 มิ.ย. 70</div>
-              </>
-            ) : (
-              <>
-                <div><span style={{ color: "#f31717" }}>■</span> Thai League 1 (2025/26): สถิติจำนวนแมตช์จริงรายวัน</div>
-                <div><span style={{ color: "#574de7" }}>■</span> Thai League 2 (2025/26): สถิติจำนวนแมตช์จริงรายวัน</div>
-                <div><span style={{ color: "#4ac710" }}>■</span> Thai League 3 (2025/26): รวมรอบแบ่งโซนและรอบแชมป์เปี้ยนส์ลีก</div>
-              </>
-            )}
-          </div>
-          <div style={{ color: "#64748B", fontSize: "0.7rem" }}>
-            * ระบบแสดงแชนแนลถ่ายทอดสดของแต่ละสัปดาห์
-          </div>
-        </div>
-      )}
-
-      {/* ── METRICS OVERVIEW ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "12px", marginBottom: "20px" }}>
-        {[
-          { label: "TOTAL ESTIMATED LOAD", val: `${grandTotal.toLocaleString()} Matches`, c: "#38bdf8" },
-          { label: "PEAK DAY CAPACITY", val: `${peakDayLoad} Feeds`, c: "#ef4444" },
-          { label: "ACTIVE SEASON PERIOD", val: season, c: "#a78bfa" },
-          { label: "FILTER MONTH", val: ML[active], c: "#fb923c" }
-        ].map((k, i) => (
-          <div key={i} style={{ ...glassCard, padding: "14px 16px" }}>
-            <div style={{ fontSize: "0.65rem", color: "#64748B", fontWeight: 700, marginBottom: "4px" }}>{k.label}</div>
-            <div style={{ fontSize: "1.4rem", fontWeight: 900, color: k.c, fontFamily: "monospace" }}>{k.val}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* ── TIMELINE TRACKER ── */}
-      <div style={{ ...glassCard, padding: "16px", marginBottom: "20px" }}>
-        <div style={{ fontSize: "0.8rem", fontWeight: 700, marginBottom: "12px", color: "#94a3b8" }}>MONTHLY TIMELINE TRACKER</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: "8px" }}>
-          <div onClick={() => setActive("ALL")} style={{ background: active === "ALL" ? "rgba(56, 189, 248, 0.12)" : "rgba(30,41,59,0.2)", border: active === "ALL" ? "1px solid #38bdf8" : "1px solid transparent", padding: "10px", borderRadius: "8px", cursor: "pointer", transition: "0.2s", textAlign: "center" }}>
-            <div style={{ fontSize: "0.75rem", fontWeight: 800, color: active === "ALL" ? "#38bdf8" : "#94a3b8" }}>รวมทุกเดือน</div>
-            <div style={{ fontSize: "0.55rem", color: "#64748B", marginTop: "2px" }}>{grandTotal} แมตช์</div>
-          </div>
-
-          {monthStats.map(m => {
-            const pct = Math.min((m.total / maxMonthLoad) * 100, 100);
-            const isSel = active === m.m;
-            return (
-              <div key={m.m} onClick={() => setActive(m.m)} style={{ background: isSel ? "rgba(56, 189, 248, 0.08)" : "rgba(15,23,42,0.4)", border: isSel ? "1px solid #38bdf8" : "1px solid rgba(255,255,255,0.03)", padding: "10px", borderRadius: "8px", cursor: "pointer", position: "relative", overflow: "hidden", transition: "0.2s" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", fontWeight: 700, color: m.isAC ? "#f43f5e" : isSel ? "#38bdf8" : "#e2e8f0" }}>
-                  <span>{m.label}</span>
-                  <span style={{ fontFamily: "monospace" }}>{m.total}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.5rem", color: "#64748B", marginTop: "2px" }}>
-                  <span>Peak: {m.peak}</span>
-                  <span>{m.days} วัน</span>
-                </div>
-                <div style={{ position: "absolute", bottom: 0, left: 0, width: `${pct}%`, height: "3px", background: m.isAC ? "#f43f5e" : m.hasPO ? "#a78bfa" : "#3b82f6" }} />
+          {/* TABLE HEADERS */}
+          <div style={{ display: "grid", gridTemplateColumns: GRID, padding: "10px 18px", background: "#020617", fontSize: "0.65rem", fontWeight: 800, color: "#64748B", letterSpacing: "0.05em" }}>
+            <div>วันที่การแข่งขัน</div>
+            {COLS.map(c => (
+              <div key={c.k} style={{ textAlign: "center", color: selectedLeague === "ALL" || selectedLeague === c.k ? "#94a3b8" : "rgba(148,163,184,0.15)" }}>
+                {c.k}
               </div>
-            );
-          })}
-        </div>
-      </div>
+            ))}
+            <div style={{ textAlign: "center", color: "#38bdf8" }}>TOTAL</div>
+          </div>
 
-      {/* ── MAIN FORECAST DATA TABLE ── */}
-      <div style={{ ...glassCard, overflow: "hidden" }}>
+          {/* TABLE BODY ROWS */}
+          <div style={{ maxHeight: "55vh", overflowY: "auto" }}>
+            {filteredRows.map((row, idx) => {
+              const style = loadStyle(selectedLeague === "ALL" ? row.p.total : row.p[selectedLeague], row.p.hasPO, row.p.isFinal);
 
-        {/* LEAGUE FILTER CHIPS */}
-        <div style={{ display: "flex", gap: "6px", padding: "12px 16px", background: "rgba(2,6,23,0.4)", borderBottom: "1px solid rgba(255,255,255,0.03)", flexWrap: "wrap" }}>
-          <button onClick={() => setSelectedLeague("ALL")} style={{ background: selectedLeague === "ALL" ? "#1e293b" : "transparent", border: "1px solid rgba(255,255,255,0.08)", color: selectedLeague === "ALL" ? "#38bdf8" : "#94a3b8", padding: "4px 10px", borderRadius: "6px", fontSize: "0.68rem", fontWeight: 700, cursor: "pointer" }}>
-            แสดงทุกลีก
-          </button>
-          {COLS.map(c => (
-            <button key={c.k} onClick={() => setSelectedLeague(c.k)} style={{ background: selectedLeague === c.k ? "rgba(255,255,255,0.05)" : "transparent", border: "1px solid rgba(255,255,255,0.05)", color: selectedLeague === c.k ? c.c : "#64748B", padding: "4px 10px", borderRadius: "6px", fontSize: "0.68rem", fontWeight: 600, cursor: "pointer" }}>
-              {c.n}
-            </button>
-          ))}
-        </div>
+              return (
+                <div
+                  key={idx}
+                  style={{ display: "grid", gridTemplateColumns: GRID, padding: "8px 18px", background: style.row, borderBottom: "0.5px solid rgba(255, 255, 255, 0.05)", position: "relative", cursor: "pointer" }}
 
-        {/* TABLE HEADERS */}
-        <div style={{ display: "grid", gridTemplateColumns: GRID, padding: "10px 18px", background: "#020617", fontSize: "0.65rem", fontWeight: 800, color: "#64748B", letterSpacing: "0.05em" }}>
-          <div>วันที่การแข่งขัน</div>
-          {COLS.map(c => (
-            <div key={c.k} style={{ textAlign: "center", color: selectedLeague === "ALL" || selectedLeague === c.k ? "#94a3b8" : "rgba(148,163,184,0.15)" }}>
-              {c.k}
-            </div>
-          ))}
-          <div style={{ textAlign: "center", color: "#38bdf8" }}>TOTAL</div>
-        </div>
+                  onClick={() => {
+                    const dayMatches = MATCH_DETAILS[row.d] || [];
 
-        {/* TABLE BODY ROWS */}
-        <div style={{ maxHeight: "55vh", overflowY: "auto" }}>
-          {filteredRows.map((row, idx) => {
-            const style = loadStyle(selectedLeague === "ALL" ? row.p.total : row.p[selectedLeague], row.p.hasPO, row.p.isFinal);
+                    if (dayMatches.length > 0) {
+                      setSelectedMatchDay({
+                        date: row.d,
+                        matches: dayMatches
+                      });
+                    }
+                  }}
+                >
+                  <div style={{ position: "absolute", left: 0, top: 2, bottom: 2, width: "3px", background: style.left }} />
 
-            return (
-              <div
-                key={idx}
-                style={{ display: "grid", gridTemplateColumns: GRID, padding: "8px 18px", background: style.row, borderBottom: "0.5px solid rgba(255, 255, 255, 0.05)", position: "relative",cursor: "pointer" }}
+                  <div style={{ fontSize: "0.72rem", fontWeight: 600, color: row.p.ramadan ? "#34d399" : "#94a3b8", display: "flex", alignItems: "center" }}>
+                    {row.d}
+                  </div>
 
-                onClick={() => {
-                  const dayMatches = MATCH_DETAILS[row.d] || [];
+                  {COLS.map(c => {
+                    const val = row.p[c.k];
+                    const activeFilter = selectedLeague === "ALL" || selectedLeague === c.k;
+                    return (
+                      <div key={c.k} style={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 700, color: val > 0 ? c.c : "#1e293b", fontFamily: "monospace", opacity: activeFilter ? 1 : 0.15, alignSelf: "center" }}>
+                        {val || "0"}
+                      </div>
+                    );
+                  })}
 
-                  if (dayMatches.length > 0) {
-                    setSelectedMatchDay({
-                      date: row.d,
-                      matches: dayMatches
-                    });
-                  }
-                }}
-              >
-                <div style={{ position: "absolute", left: 0, top: 2, bottom: 2, width: "3px", background: style.left }} />
-
-                <div style={{ fontSize: "0.72rem", fontWeight: 600, color: row.p.ramadan ? "#34d399" : "#94a3b8", display: "flex", alignItems: "center" }}>
-                  {row.d}
-                </div>
-
-                {COLS.map(c => {
-                  const val = row.p[c.k];
-                  const activeFilter = selectedLeague === "ALL" || selectedLeague === c.k;
-                  return (
-                    <div key={c.k} style={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 700, color: val > 0 ? c.c : "#1e293b", fontFamily: "monospace", opacity: activeFilter ? 1 : 0.15, alignSelf: "center" }}>
-                      {val || "0"}
+                  <div style={{ textAlign: "center", alignSelf: "center" }}>
+                    <div style={{ fontSize: "0.85rem", fontWeight: 900, color: style.txt, fontFamily: "monospace" }}>
+                      {selectedLeague === "ALL" ? row.p.total : row.p[selectedLeague]}
                     </div>
-                  );
-                })}
-
-                <div style={{ textAlign: "center", alignSelf: "center" }}>
-                  <div style={{ fontSize: "0.85rem", fontWeight: 900, color: style.txt, fontFamily: "monospace" }}>
-                    {selectedLeague === "ALL" ? row.p.total : row.p[selectedLeague]}
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* TABLE FOOTER TOTALS */}
-        <div style={{ display: "grid", gridTemplateColumns: GRID, padding: "14px 18px", background: "#020617", borderTop: "1px solid rgba(255,255,255,0.05)", fontWeight: 900, fontSize: "0.8rem" }}>
-          <div>TOTAL LOAD</div>
-          {COLS.map(c => {
-            const isDimmed = selectedLeague !== "ALL" && selectedLeague !== c.k;
-            return (
-              <div key={c.k} style={{ textAlign: "center", color: c.c, fontFamily: "monospace", opacity: isDimmed ? 0.15 : 1, alignSelf: "center" }}>
-                {colTotals[c.k] || "0"}
-              </div>
-            );
-          })}
-          <div style={{ textAlign: "center", alignSelf: "center" }}>
-            <div style={{ fontSize: "1.05rem", fontWeight: 900, color: "#38bdf8", fontFamily: "monospace" }}>{colTotals.total}</div>
+              );
+            })}
           </div>
+
+          {/* TABLE FOOTER TOTALS */}
+          <div style={{ display: "grid", gridTemplateColumns: GRID, padding: "14px 18px", background: "#020617", borderTop: "1px solid rgba(255,255,255,0.05)", fontWeight: 900, fontSize: "0.8rem" }}>
+            <div>TOTAL LOAD</div>
+            {COLS.map(c => {
+              const isDimmed = selectedLeague !== "ALL" && selectedLeague !== c.k;
+              return (
+                <div key={c.k} style={{ textAlign: "center", color: c.c, fontFamily: "monospace", opacity: isDimmed ? 0.15 : 1, alignSelf: "center" }}>
+                  {colTotals[c.k] || "0"}
+                </div>
+              );
+            })}
+            <div style={{ textAlign: "center", alignSelf: "center" }}>
+              <div style={{ fontSize: "1.05rem", fontWeight: 900, color: "#38bdf8", fontFamily: "monospace" }}>{colTotals.total}</div>
+            </div>
+          </div>
+
         </div>
 
-      </div>
-
-      {/* ── METRICS LEGEND ── */}
-      <div style={{ marginTop: "12px", display: "flex", gap: "14px", flexWrap: "wrap", alignItems: "center", fontSize: "0.68rem", color: "#4b5563" }}>
-        {[["≤3", "#64748B", "โหลดเบา"], ["4–9", "#60A5FA", "โหลดปานกลาง"], ["10–19", "#FCD34D", "โหลดหนาแน่น"], ["≥20", "#F87171", "PEAK LEVEL"]].map(([r, c, l]) => (
-          <span key={r} style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-            <span style={{ width: "6px", height: "6px", background: c, borderRadius: "50%" }} />
-            <span style={{ color: "#94a3b8", fontWeight: 600 }}>{r}</span>
-            <span>{l}</span>
-          </span>
-        ))}
-      </div>
-      {selectedMatchDay && (
-        <div
-          onClick={() => setSelectedMatchDay(null)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.7)",
-            zIndex: 99999,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            padding: "24px"
-          }}
-        >
+        {/* ── METRICS LEGEND ── */}
+        <div style={{ marginTop: "12px", display: "flex", gap: "14px", flexWrap: "wrap", alignItems: "center", fontSize: "0.68rem", color: "#4b5563" }}>
+          {[["≤3", "#64748B", "โหลดเบา"], ["4–9", "#60A5FA", "โหลดปานกลาง"], ["10–19", "#FCD34D", "โหลดหนาแน่น"], ["≥20", "#F87171", "PEAK LEVEL"]].map(([r, c, l]) => (
+            <span key={r} style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+              <span style={{ width: "6px", height: "6px", background: c, borderRadius: "50%" }} />
+              <span style={{ color: "#94a3b8", fontWeight: 600 }}>{r}</span>
+              <span>{l}</span>
+            </span>
+          ))}
+        </div>
+        {selectedMatchDay && (
           <div
-            onClick={(e) => e.stopPropagation()}
+            onClick={() => setSelectedMatchDay(null)}
             style={{
-              width: "min(900px, 95vw)",
-              maxHeight: "85vh",
-              overflowY: "auto",
-              scrollbarWidth: "thin",
-              background: "#0f172a",
-              border: "1px solid #334155",
-              borderRadius: "12px",
-              padding: "20px"
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.7)",
+              zIndex: 99999,
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              padding: "24px"
             }}
           >
             <div
+              onClick={(e) => e.stopPropagation()}
               style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginBottom: "16px"
+                width: "min(900px, 95vw)",
+                maxHeight: "85vh",
+                overflowY: "auto",
+                scrollbarWidth: "thin",
+                background: "#0f172a",
+                border: "1px solid #334155",
+                borderRadius: "12px",
+                padding: "20px"
               }}
             >
-<h3 style={{ margin: 0 }}>
-  📅 {selectedMatchDay.date}
-  {" • "}
-  {selectedMatchDay.matches.length} Matches
-</h3>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginBottom: "16px"
+                }}
+              >
+                <h3 style={{ margin: 0 }}>
+                  📅 {selectedMatchDay.date}
+                  {" • "}
+                  {selectedMatchDay.matches.length} Matches
+                </h3>
 
-<button
-  onClick={() => setSelectedMatchDay(null)}
-  style={{
-    background: "transparent",
-    border: "none",
-    color: "#94a3b8",
-    fontSize: "1.2rem",
-    cursor: "pointer"
-  }}
->
-  ✕
-</button>
-            </div>
+                <button
+                  onClick={() => setSelectedMatchDay(null)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: "#94a3b8",
+                    fontSize: "1.2rem",
+                    cursor: "pointer"
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
 
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "10px"
-              }}
-            >
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px"
+                }}
+              >
 
 
-{[...selectedMatchDay.matches]
+                {[...selectedMatchDay.matches]
 
-  .sort((a, b) => {
-    const timeCompare = a.time.localeCompare(b.time);
+                  .sort((a, b) => {
+                    const timeCompare = a.time.localeCompare(b.time);
 
-    if (timeCompare !== 0) return timeCompare;
+                    if (timeCompare !== 0) return timeCompare;
 
-    return leagueOrder[a.league] - leagueOrder[b.league];
-  })
-  .map((match, idx) => (
-    <div
-      key={idx}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.background = "#334155";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.background = "#1e293b";
-      }}
-      style={{
-        background: "#1e293b",
-        padding: "12px",
-        borderRadius: "8px",
-        transition: "0.2s"
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between"
-        }}
-      >
-        <span>⏰ {match.time}</span>
+                    return leagueOrder[a.league] - leagueOrder[b.league];
+                  })
+                  .map((match, idx) => (
+                    <div
+                      key={idx}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = "#334155";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = "#1e293b";
+                      }}
+                      style={{
+                        background: "#1e293b",
+                        padding: "12px",
+                        borderRadius: "8px",
+                        transition: "0.2s"
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between"
+                        }}
+                      >
+                        <span>⏰ {match.time}</span>
 
-        <span
-          style={{
-            background: "#334155",
-            padding: "2px 8px",
-            borderRadius: "999px",
-            fontSize: "0.75rem"
-          }}
-        >
-          {match.league}
-        </span>
-      </div>
+                        <span
+                          style={{
+                            background: getLeagueColor(match.league),
+                            padding: "2px 8px",
+                            borderRadius: "999px",
+                            fontSize: "0.75rem",
+                            fontWeight: 700
+                          }}
+                        >
+                          {match.league}
+                        </span>
+                      </div>
 
-      <div
-        style={{
-          marginTop: "6px",
-          fontWeight: 700
-        }}
-      >
-        {match.home} vs {match.away}
-      </div>
+                      <div
+                        style={{
+                          marginTop: "6px",
+                          fontWeight: 700
+                        }}
+                      >
+                        {match.home} vs {match.away}
+                      </div>
 
-      <div
-        style={{
-          marginTop: "4px",
-          color: "#94a3b8",
-          fontSize: "0.8rem"
-        }}
-      >
-        🏟️ {match.stadium}
-      </div>
-    </div>
-  ))}
+                      <div
+                        style={{
+                          marginTop: "4px",
+                          color: "#94a3b8",
+                          fontSize: "0.8rem"
+                        }}
+                      >
+                        🏟️ {match.stadium}
+                      </div>
+                    </div>
+                  ))}
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
-
+        )}
+      </div>
+      <Analytics />
+    </>
   );
 }
