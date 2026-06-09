@@ -1,30 +1,36 @@
 import { useState, useMemo } from "react";
 import { RAW26, RAW27 } from "./Data/rawdata";
-
+import { MATCH_DETAILS } from "./Data/matchDetails";
+const leagueOrder = {
+  TL1: 1,
+  TL2: 2,
+  TL3: 3,
+  U21: 4,
+  WOMEN: 5,
+  CHANG: 6,
+  MUANG: 7
+};
 const COLS = [
-  { k: "TL1",   n: "Thai League 1",  c: "#f31717" },
-  { k: "TL2",   n: "Thai League 2",  c: "#574de7" },
-  { k: "TL3",   n: "Thai League 3",  c: "#4ac710" },
-  { k: "PEA",   n: "PEA U21",        c: "#dad3f3" },
-  { k: "WOMEN", n: "Women / Others", c: "#ff6bdf" }, // เพิ่มกลับเข้ามาเพื่อดึงข้อมูลให้ครบ
-  { k: "CHANG", n: "FA Cup",         c: "#c8ff00" },
-  { k: "MUANG", n: "League Cup",     c: "#d60fc6" },
+  { k: "TL1", n: "Thai League 1", c: "#f31717" },
+  { k: "TL2", n: "Thai League 2", c: "#574de7" },
+  { k: "TL3", n: "Thai League 3", c: "#4ac710" },
+  { k: "U21", n: "PEA U21", c: "#dad3f3" },
+  { k: "WOMEN", n: "Women / Others", c: "#ff6bdf" },
+  { k: "CHANG", n: "FA Cup", c: "#c8ff00" },
+  { k: "MUANG", n: "League Cup", c: "#d60fc6" },
 ];
 const KEYS = COLS.map(c => c.k);
 
-// Historical mode estimates (สำหรับ 2026/27)
-const MODE_REG = { TL1: 4, TL2: 4, TL3: 16, PEA: 2, WOMEN: 0, CHANG: 8, MUANG: 6 };
-const MODE_PO  = { TL1: 4, TL2: 1, TL3: 3,  PEA: 2, WOMEN: 0, CHANG: 8, MUANG: 4 };
+const MODE_REG = { TL1: 4, TL2: 4, TL3: 16, U21: 2, WOMEN: 0, CHANG: 8, MUANG: 6 };
+const MODE_PO = { TL1: 4, TL2: 1, TL3: 3, U21: 2, WOMEN: 0, CHANG: 8, MUANG: 4 };
 
-// Cup finals (สำหรับ 2026/27)
 const CUP_FINALS = {
-  "5/6/2027":  { MUANG: 1 },
+  "5/6/2027": { MUANG: 1 },
   "19/6/2027": { CHANG: 1 },
 };
 
-// --- จัดการข้อมูล RAW27 (มี 6 ลีก ยัด WOMEN เป็น 0) ---
 const DATA27 = RAW27.map(([d, t1, t2, t3, p, c, m]) => ({
-  d, TL1: t1, TL2: t2, TL3: t3, PEA: p, WOMEN: 0, CHANG: c, MUANG: m
+  d, TL1: t1, TL2: t2, TL3: t3, U21: p, WOMEN: 0, CHANG: c, MUANG: m
 }));
 
 function parseDateStr(s) {
@@ -37,16 +43,16 @@ function getMonthKey(d) {
   return `${yyyy}/${mm.padStart(2, '0')}`;
 }
 
-const D_LEG2   = parseDateStr("6/2/2027");
+const D_LEG2 = parseDateStr("6/2/2027");
 const D_AC_END = parseDateStr("5/2/2027");
-const D_AC_ST  = parseDateStr("28/12/2026");
-const D_RAM_S  = parseDateStr("8/2/2027");
-const D_RAM_E  = parseDateStr("9/3/2027");
+const D_AC_ST = parseDateStr("28/12/2026");
+const D_RAM_S = parseDateStr("8/2/2027");
+const D_RAM_E = parseDateStr("9/3/2027");
 
 function isPlayoff(dateStr, league) {
   const d = parseDateStr(dateStr);
   if (league === "TL3" && d >= parseDateStr("10/4/2027")) return true;
-  if (league === "TL2" && d >= parseDateStr("1/5/2027"))  return true;
+  if (league === "TL2" && d >= parseDateStr("1/5/2027")) return true;
   return false;
 }
 
@@ -73,9 +79,9 @@ function predict27(row) {
   });
 
   const d = parseDateStr(row.d);
-  v.total   = KEYS.reduce((s, k) => s + v[k], 0);
-  v.hasPO   = hasPO;
-  v.period  = periodOf(row.d);
+  v.total = KEYS.reduce((s, k) => s + v[k], 0);
+  v.hasPO = hasPO;
+  v.period = periodOf(row.d);
   v.ramadan = d >= D_RAM_S && d <= D_RAM_E;
   v.isFinal = !!finals && Object.keys(finals).length > 0;
   return v;
@@ -83,15 +89,14 @@ function predict27(row) {
 
 const PDATA27 = DATA27.map(r => ({ ...r, p: predict27(r) }));
 
-// --- จัดการข้อมูล RAW26 (ดึงคอลัมน์ที่ 5 'women' กลับมาใช้งาน) ---
 const DATA26 = RAW26.map(([d, t1, t2, t3, pea, women, chang, muang]) => ({
-  d, 
-  TL1: t1 || 0, 
-  TL2: t2 || 0, 
-  TL3: t3 || 0, 
-  PEA: pea || 0, 
-  WOMEN: women || 0, 
-  CHANG: chang || 0, 
+  d,
+  TL1: t1 || 0,
+  TL2: t2 || 0,
+  TL3: t3 || 0,
+  U21: pea || 0,
+  WOMEN: women || 0,
+  CHANG: chang || 0,
   MUANG: muang || 0
 }));
 
@@ -100,7 +105,7 @@ const PDATA26 = DATA26.map(r => {
   return {
     ...r,
     p: {
-      TL1: r.TL1, TL2: r.TL2, TL3: r.TL3, PEA: r.PEA, WOMEN: r.WOMEN, CHANG: r.CHANG, MUANG: r.MUANG,
+      TL1: r.TL1, TL2: r.TL2, TL3: r.TL3, U21: r.U21, WOMEN: r.WOMEN, CHANG: r.CHANG, MUANG: r.MUANG,
       total,
       hasPO: false,
       period: "regular",
@@ -112,25 +117,22 @@ const PDATA26 = DATA26.map(r => {
 
 const ML = {
   "ALL": "รวมทุกเดือน",
-  // ฤดูกาล 2025/26
   "2025/08": "ส.ค. 68", "2025/09": "ก.ย. 68", "2025/10": "ต.ค. 68", "2025/11": "พ.ย. 68", "2025/12": "ธ.ค. 68",
   "2026/01": "ม.ค. 69", "2026/02": "ก.พ. 69", "2026/03": "มี.ค. 69", "2026/04": "เม.ย. 69", "2026/05": "พ.ค. 69", "2026/06": "มิ.ย. 69",
-  // ฤดูกาล 2026/27
   "2026/09": "ก.ย. 69", "2026/10": "ต.ค. 69", "2026/11": "พ.ย. 69", "2026/12": "ธ.ค. 69",
   "2027/01": "ม.ค. 70", "2027/02": "ก.พ. 70", "2027/03": "มี.ค. 70", "2027/04": "เม.ย. 70", "2027/05": "พ.ค. 70", "2027/06": "มิ.ย. 70",
 };
 
 function loadStyle(t, hasPO, isFinal) {
   if (isFinal) return { txt: "#FBBF24", row: "rgba(245,158,11,0.06)", left: "#F59E0B" };
-  if (t === 0)   return { txt: "#1E293B", row: "transparent",  left: "transparent" };
-  if (hasPO)   return { txt: "#C084FC", row: "rgba(124,58,237,0.06)", left: "#7C3AED" };
-  if (t <= 3)    return { txt: "#64748B", row: "transparent",  left: "#334155" };
-  if (t <= 9)    return { txt: "#60A5FA", row: "rgba(29,78,216,0.06)",  left: "#3B82F6" };
-  if (t <= 19)   return { txt: "#FCD34D", row: "rgba(217,119,6,0.06)",  left: "#D97706" };
-  return         { txt: "#F87171", row: "rgba(185,28,28,0.06)",  left: "#EF4444" };
+  if (t === 0) return { txt: "#1E293B", row: "transparent", left: "transparent" };
+  if (hasPO) return { txt: "#C084FC", row: "rgba(124,58,237,0.06)", left: "#7C3AED" };
+  if (t <= 3) return { txt: "#64748B", row: "transparent", left: "#334155" };
+  if (t <= 9) return { txt: "#60A5FA", row: "rgba(29,78,216,0.06)", left: "#3B82F6" };
+  if (t <= 19) return { txt: "#FCD34D", row: "rgba(217,119,6,0.06)", left: "#D97706" };
+  return { txt: "#F87171", row: "rgba(185,28,28,0.06)", left: "#EF4444" };
 }
-
-const GRID = "100px repeat(7,1fr) 70px"; // ขยายเป็น 7 ลีก + Date + Total
+const GRID = "100px repeat(7,1fr) 70px";
 const glassCard = { background: "rgba(15,23,42,0.6)", backdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: "12px" };
 
 export default function ForecastV3() {
@@ -139,9 +141,9 @@ export default function ForecastV3() {
   const [showInfo, setShowInfo] = useState(true);
   const [showTWL, setShowTWL] = useState(false);
   const [selectedLeague, setSelectedLeague] = useState("ALL");
-
+  const [selectedMatchDay, setSelectedMatchDay] = useState(null);
   const currentPDATA = useMemo(() => season === "2026/27" ? PDATA27 : PDATA26, [season]);
-  const currentDATA  = useMemo(() => season === "2026/27" ? DATA27 : DATA26, [season]);
+  const currentDATA = useMemo(() => season === "2026/27" ? DATA27 : DATA26, [season]);
 
   const months = useMemo(() => {
     const s = new Set(currentDATA.map(r => getMonthKey(r.d)));
@@ -150,7 +152,7 @@ export default function ForecastV3() {
 
   const handleSeasonChange = (nextSeason) => {
     setSeason(nextSeason);
-    setActive("ALL"); // รีเซ๊ตตัวกรองเดือนเมื่อเปลี่ยนฤดูกาล
+    setActive("ALL");
   };
 
   const monthStats = useMemo(() => months.map(m => {
@@ -172,11 +174,11 @@ export default function ForecastV3() {
     return {
       m, label: ML[m] || m,
       total: calcTotal,
-      peak:  calcPeak,
-      days:  rows.length,
+      peak: calcPeak,
+      days: rows.length,
       hasPO: rows.some(r => r.p.hasPO && (selectedLeague === "ALL" || r.p[selectedLeague] > 0)),
-      isAC:  periods.has("asiancup"),
-      isL2:  periods.has("leg2") && !periods.has("leg1") && !periods.has("asiancup"),
+      isAC: periods.has("asiancup"),
+      isL2: periods.has("leg2") && !periods.has("leg1") && !periods.has("asiancup"),
     };
   }), [months, showTWL, selectedLeague, currentPDATA, season]);
 
@@ -193,7 +195,7 @@ export default function ForecastV3() {
   const colTotals = useMemo(() => {
     const t = Object.fromEntries(KEYS.map(k => [k, filteredRows.reduce((s, r) => s + r.p[k], 0)]));
     const baseTotal = filteredRows.reduce((s, r) => s + r.p.total, 0);
-    
+
     let twlExtraDays = 0;
     if (showTWL && season === "2026/27") {
       if (active === "ALL") {
@@ -202,7 +204,7 @@ export default function ForecastV3() {
         twlExtraDays = filteredRows.length;
       }
     }
-    
+
     t.total = selectedLeague === "ALL" ? baseTotal + (twlExtraDays * 4) : filteredRows.reduce((s, r) => s + r.p[selectedLeague], 0);
     return t;
   }, [filteredRows, showTWL, active, selectedLeague, currentPDATA, season]);
@@ -219,20 +221,19 @@ export default function ForecastV3() {
 
   return (
     <div style={{ fontFamily: "'Inter', system-ui, sans-serif", background: "#030712", minHeight: "100vh", padding: "24px", color: "#E2E8F0" }}>
-      
+
       {/* ── HEADER ── */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px", flexWrap: "wrap", gap: "16px" }}>
         <div>
           <div style={{ fontSize: "0.65rem", color: "#38bdf8", letterSpacing: "0.2em", fontWeight: 700, textTransform: "uppercase", marginBottom: "4px" }}>
             AWN/AIS Play · Thai League · IBC
           </div>
-          <h1 style={{ fontSize: "1.8rem", fontWeight: 900, margin: 0, letterSpacing: "-0.03em", background: "linear-gradient(135deg,#fff,#94a3b8)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 900, margin: 0, letterSpacing: "-0.03em", background: "linear-gradient(to right, #f31717,#574de7,#4ac710)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
             📡 Match Operations
           </h1>
         </div>
-        
+
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-            {/*ปุ่มเลือกฤดูกาล */}
           <div style={{ ...glassCard, display: "flex", padding: "2px", background: "rgba(15,23,42,0.8)" }}>
             {["2025/26", "2026/27"].map(s => (
               <button
@@ -258,7 +259,7 @@ export default function ForecastV3() {
           <button onClick={() => setShowInfo(s => !s)} style={{ ...glassCard, padding: "6px 12px", background: "rgba(30,41,59,0.5)", color: "#94a3b8", cursor: "pointer", fontSize: "0.75rem", fontWeight: 600 }}>
             {showInfo ? "▲ ซ่อนผังข้อมูล" : "▼ แสดงผังข้อมูล"}
           </button>
-          
+
           {season === "2026/27" && (
             <label style={{ ...glassCard, display: "flex", alignItems: "center", gap: "6px", padding: "6px 12px", background: showTWL ? "rgba(245,158,11,0.15)" : "rgba(15,23,42,0.6)", color: showTWL ? "#FCD34D" : "#64748B", cursor: "pointer", fontSize: "0.75rem", fontWeight: 600, transition: "0.2s" }}>
               <input type="checkbox" checked={showTWL} onChange={e => setShowTWL(e.target.checked)} style={{ accentColor: "#FCD34D" }} />
@@ -267,6 +268,7 @@ export default function ForecastV3() {
           )}
         </div>
       </div>
+
       {/* ── SEASON STRUCTURAL INFO ── */}
       {showInfo && (
         <div style={{ ...glassCard, padding: "16px", marginBottom: "20px", fontSize: "0.75rem", background: "rgba(10,15,30,0.8)", borderColor: "rgba(56,189,248,0.1)" }}>
@@ -337,7 +339,7 @@ export default function ForecastV3() {
 
       {/* ── MAIN FORECAST DATA TABLE ── */}
       <div style={{ ...glassCard, overflow: "hidden" }}>
-        
+
         {/* LEAGUE FILTER CHIPS */}
         <div style={{ display: "flex", gap: "6px", padding: "12px 16px", background: "rgba(2,6,23,0.4)", borderBottom: "1px solid rgba(255,255,255,0.03)", flexWrap: "wrap" }}>
           <button onClick={() => setSelectedLeague("ALL")} style={{ background: selectedLeague === "ALL" ? "#1e293b" : "transparent", border: "1px solid rgba(255,255,255,0.08)", color: selectedLeague === "ALL" ? "#38bdf8" : "#94a3b8", padding: "4px 10px", borderRadius: "6px", fontSize: "0.68rem", fontWeight: 700, cursor: "pointer" }}>
@@ -365,12 +367,25 @@ export default function ForecastV3() {
         <div style={{ maxHeight: "55vh", overflowY: "auto" }}>
           {filteredRows.map((row, idx) => {
             const style = loadStyle(selectedLeague === "ALL" ? row.p.total : row.p[selectedLeague], row.p.hasPO, row.p.isFinal);
-            const isDimmed = selectedLeague !== "ALL";
 
             return (
-              <div key={idx} style={{ display: "grid", gridTemplateColumns: GRID, padding: "8px 18px", background: style.row, borderBottom: "1px solid rgba(255,255,255,0.02)", position: "relative" }}>
+              <div
+                key={idx}
+                style={{ display: "grid", gridTemplateColumns: GRID, padding: "8px 18px", background: style.row, borderBottom: "0.5px solid rgba(255, 255, 255, 0.05)", position: "relative",cursor: "pointer" }}
+
+                onClick={() => {
+                  const dayMatches = MATCH_DETAILS[row.d] || [];
+
+                  if (dayMatches.length > 0) {
+                    setSelectedMatchDay({
+                      date: row.d,
+                      matches: dayMatches
+                    });
+                  }
+                }}
+              >
                 <div style={{ position: "absolute", left: 0, top: 2, bottom: 2, width: "3px", background: style.left }} />
-                
+
                 <div style={{ fontSize: "0.72rem", fontWeight: 600, color: row.p.ramadan ? "#34d399" : "#94a3b8", display: "flex", alignItems: "center" }}>
                   {row.d}
                 </div>
@@ -423,8 +438,139 @@ export default function ForecastV3() {
           </span>
         ))}
       </div>
+      {selectedMatchDay && (
+        <div
+          onClick={() => setSelectedMatchDay(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.7)",
+            zIndex: 99999,
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            padding: "24px"
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "min(900px, 95vw)",
+              maxHeight: "85vh",
+              overflowY: "auto",
+              scrollbarWidth: "thin",
+              background: "#0f172a",
+              border: "1px solid #334155",
+              borderRadius: "12px",
+              padding: "20px"
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                marginBottom: "16px"
+              }}
+            >
+<h3 style={{ margin: 0 }}>
+  📅 {selectedMatchDay.date}
+  {" • "}
+  {selectedMatchDay.matches.length} Matches
+</h3>
 
+<button
+  onClick={() => setSelectedMatchDay(null)}
+  style={{
+    background: "transparent",
+    border: "none",
+    color: "#94a3b8",
+    fontSize: "1.2rem",
+    cursor: "pointer"
+  }}
+>
+  ✕
+</button>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px"
+              }}
+            >
+
+
+{[...selectedMatchDay.matches]
+
+  .sort((a, b) => {
+    const timeCompare = a.time.localeCompare(b.time);
+
+    if (timeCompare !== 0) return timeCompare;
+
+    return leagueOrder[a.league] - leagueOrder[b.league];
+  })
+  .map((match, idx) => (
+    <div
+      key={idx}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = "#334155";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = "#1e293b";
+      }}
+      style={{
+        background: "#1e293b",
+        padding: "12px",
+        borderRadius: "8px",
+        transition: "0.2s"
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between"
+        }}
+      >
+        <span>⏰ {match.time}</span>
+
+        <span
+          style={{
+            background: "#334155",
+            padding: "2px 8px",
+            borderRadius: "999px",
+            fontSize: "0.75rem"
+          }}
+        >
+          {match.league}
+        </span>
       </div>
+
+      <div
+        style={{
+          marginTop: "6px",
+          fontWeight: 700
+        }}
+      >
+        {match.home} vs {match.away}
+      </div>
+
+      <div
+        style={{
+          marginTop: "4px",
+          color: "#94a3b8",
+          fontSize: "0.8rem"
+        }}
+      >
+        🏟️ {match.stadium}
+      </div>
+    </div>
+  ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
 
   );
 }
