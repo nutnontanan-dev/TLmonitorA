@@ -1,47 +1,26 @@
 import { useState, useMemo } from "react";
 import { RAW26, RAW27 } from "./Data/rawdata";
 import { MATCH_DETAILS } from "./Data/matchDetails";
+import { normalizeLeague, getLeagueKey } from "./Data/utility";
+import { LEAGUES } from "./Data/leagueConfig";
 import { Analytics } from "@vercel/analytics/react";
 
-const getLeagueColor = (league) => {
-  if (league.startsWith("THAI LEAGUE 3")) {
-    return "#4ac710";
-  }
-
-  return leagueColor[league] || "#64748B";
-};
-
-const leagueOrder = {
-  "THAI LEAGUE 1": 1,
-  "THAI LEAGUE 2": 2,
-  "THAI LEAGUE 3": 3,
-  "PEA U21": 4,
-  "WOMEN": 5,
-  "FA CUP": 6,
-  "LEAGUE CUP": 7
-};
-
-const leagueColor = {
-  "THAI LEAGUE 1": "#f31717",
-  "THAI LEAGUE 2": "#574de7",
-  "THAI LEAGUE 3": "#4ac710",
-  "PEA U21": "#dad3f3",
-  "WOMEN": "#ff6bdf",
-  "FA CUP": "#c8ff00",
-  "LEAGUE CUP": "#d60fc6"
-};
-
-const COLS = [
-  { k: "TL1", n: "Thai League 1", c: "#f31717" },
-  { k: "TL2", n: "Thai League 2", c: "#574de7" },
-  { k: "TL3", n: "Thai League 3", c: "#4ac710" },
-  { k: "U21", n: "PEA U21", c: "#dad3f3" },
-  { k: "WOMEN", n: "Women / Others", c: "#ff6bdf" },
-  { k: "CHANG", n: "FA Cup", c: "#c8ff00" },
-  { k: "MUANG", n: "League Cup", c: "#d60fc6" },
-];
+// ✅ 1. ใช้ COLS ชุดใหม่ที่แมปมาจาก LEAGUES Config อัตโนมัติ (ลบชุดเก่าออกแล้ว)
+const COLS = Object.entries(LEAGUES).map(([k, v]) => ({
+  k,
+  n: v.name,
+  c: v.color
+}));
 const KEYS = COLS.map(c => c.k);
 
+// ✅ 2. ใช้ getLeagueOrder และ getLeagueColor ที่ดึงค่าผ่าน utility/config กลาง (คลีนมาก)
+const getLeagueOrder = (league) =>
+  LEAGUES[getLeagueKey(league)]?.order ?? 999;
+
+const getLeagueColor = (league) =>
+  LEAGUES[getLeagueKey(league)]?.color ?? "#64748B";
+
+// ค่าสถิติการพยากรณ์โหลดงาน
 const MODE_REG = { TL1: 4, TL2: 4, TL3: 16, U21: 2, WOMEN: 0, CHANG: 8, MUANG: 6 };
 const MODE_PO = { TL1: 4, TL2: 1, TL3: 3, U21: 2, WOMEN: 0, CHANG: 8, MUANG: 4 };
 
@@ -163,6 +142,7 @@ export default function ForecastV3() {
   const [showTWL, setShowTWL] = useState(false);
   const [selectedLeague, setSelectedLeague] = useState("ALL");
   const [selectedMatchDay, setSelectedMatchDay] = useState(null);
+  
   const currentPDATA = useMemo(() => season === "2026/27" ? PDATA27 : PDATA26, [season]);
   const currentDATA = useMemo(() => season === "2026/27" ? DATA27 : DATA26, [season]);
 
@@ -170,11 +150,24 @@ export default function ForecastV3() {
     const s = new Set(currentDATA.map(r => getMonthKey(r.d)));
     return [...s].sort();
   }, [currentDATA]);
+  
+  const normalizeDate = (d) => {
+    const [day, month, year] = d.split("/");
+    return `${parseInt(day)}/${parseInt(month)}/${year}`;
+  };
 
   const handleSeasonChange = (nextSeason) => {
     setSeason(nextSeason);
     setActive("ALL");
   };
+
+  const popupMatches = useMemo(() => {
+    if (!selectedMatchDay) return [];
+    return selectedMatchDay.matches.filter(match => {
+      if (selectedLeague === "ALL") return true;
+      return getLeagueKey(match.league) === selectedLeague;
+    });
+  }, [selectedMatchDay, selectedLeague]);
 
   const monthStats = useMemo(() => months.map(m => {
     const rows = currentPDATA.filter(r => getMonthKey(r.d) === m);
@@ -394,16 +387,12 @@ export default function ForecastV3() {
                 <div
                   key={idx}
                   style={{ display: "grid", gridTemplateColumns: GRID, padding: "8px 18px", background: style.row, borderBottom: "0.5px solid rgba(255, 255, 255, 0.05)", position: "relative", cursor: "pointer" }}
-
                   onClick={() => {
-                    const dayMatches = MATCH_DETAILS[row.d] || [];
-
-                    if (dayMatches.length > 0) {
-                      setSelectedMatchDay({
-                        date: row.d,
-                        matches: dayMatches
-                      });
-                    }
+                    const dayMatches = MATCH_DETAILS[normalizeDate(row.d)] || [];
+                    setSelectedMatchDay({
+                      date: row.d,
+                      matches: dayMatches
+                    });
                   }}
                 >
                   <div style={{ position: "absolute", left: 0, top: 2, bottom: 2, width: "3px", background: style.left }} />
@@ -460,6 +449,8 @@ export default function ForecastV3() {
             </span>
           ))}
         </div>
+
+        {/* ── SELECTED MATCH POPUP ── */}
         {selectedMatchDay && (
           <div
             onClick={() => setSelectedMatchDay(null)}
@@ -487,108 +478,63 @@ export default function ForecastV3() {
                 padding: "20px"
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  marginBottom: "16px"
-                }}
-              >
+              <div style={{ display: "flex", justifycontent: "space-between", marginBottom: "16px", alignItems: "center" }}>
                 <h3 style={{ margin: 0 }}>
                   📅 {selectedMatchDay.date}
                   {" • "}
-                  {selectedMatchDay.matches.length} Matches
+                  {popupMatches.length} Matches
                 </h3>
-
                 <button
                   onClick={() => setSelectedMatchDay(null)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    color: "#94a3b8",
-                    fontSize: "1.2rem",
-                    cursor: "pointer"
-                  }}
+                  style={{ background: "transparent", border: "none", color: "#94a3b8", fontSize: "1.2rem", cursor: "pointer" }}
                 >
                   ✕
                 </button>
               </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "10px"
-                }}
-              >
-
-
-                {[...selectedMatchDay.matches]
-
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                {[...popupMatches]
                   .sort((a, b) => {
                     const timeCompare = a.time.localeCompare(b.time);
-
                     if (timeCompare !== 0) return timeCompare;
-
-                    return leagueOrder[a.league] - leagueOrder[b.league];
+                    return getLeagueOrder(a.league) - getLeagueOrder(b.league);
                   })
                   .map((match, idx) => (
                     <div
                       key={idx}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = "#334155";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = "#1e293b";
-                      }}
-                      style={{
-                        background: "#1e293b",
-                        padding: "12px",
-                        borderRadius: "8px",
-                        transition: "0.2s"
-                      }}
+                      style={{ background: "#1e293b", padding: "12px", borderRadius: "8px" }}
                     >
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between"
-                        }}
-                      >
-                        <span>⏰ {match.time}</span>
-
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span>⏰ {match.time} น.</span>
                         <span
                           style={{
                             background: getLeagueColor(match.league),
                             padding: "2px 8px",
                             borderRadius: "999px",
                             fontSize: "0.75rem",
-                            fontWeight: 700
+                            fontWeight: 700,
+                            color: "#fff"
                           }}
                         >
-                          {match.league}
+                          {normalizeLeague(match.league)}
                         </span>
                       </div>
 
-                      <div
-                        style={{
-                          marginTop: "6px",
-                          fontWeight: 700
-                        }}
-                      >
+                      <div style={{ marginTop: "6px", fontWeight: 700 }}>
                         {match.home} vs {match.away}
                       </div>
 
-                      <div
-                        style={{
-                          marginTop: "4px",
-                          color: "#94a3b8",
-                          fontSize: "0.8rem"
-                        }}
-                      >
+                      <div style={{ marginTop: "4px", color: "#94a3b8", fontSize: "0.8rem" }}>
                         🏟️ {match.stadium}
                       </div>
                     </div>
                   ))}
+
+                {popupMatches.length === 0 && (
+                  <div style={{ textAlign: "center", padding: "30px", color: "#64748b" }}>
+                    ไม่มีแมตช์ของลีกที่เลือก
+                  </div>
+                )}
               </div>
             </div>
           </div>
